@@ -1,0 +1,24 @@
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/dashboard">
+      <span class="brand-icon pi pi-wallet" aria-hidden="true"></span> FinCore
+    </a>
+    <nav aria-label="Navegação principal">
+      @for (item of navigation; track item.path) {
+        <a [routerLink]="['/', item.path]" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <span [class]="'pi ' + item.icon" aria-hidden="true"></span>
+          {{ item.title }}
+        </a>
+      }
+    </nav>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <span><i class="pi pi-desktop" aria-hidden="true"></i> Ambiente local</span>
+      <p-button [icon]="dark() ? 'pi pi-sun' : 'pi pi-moon'" [text]="true"
+        [ariaLabel]="dark() ? 'Ativar tema claro' : 'Ativar tema escuro'" (onClick)="toggleTheme()" />
+    </header>
+    <main id="conteudo" tabindex="-1"><router-outlet /></main>
+  </div>
+</div>

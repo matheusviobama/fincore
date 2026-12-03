@@ -1,0 +1,46 @@
+.cabecalho { margin-bottom: 1.25rem; }
+.cabecalho h1 { margin: 0; }
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .85rem;
+  margin: 0 0 1.25rem;
+}
+.indicador {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: .85rem;
+}
+.indicador i, .vazio i {
+  border-radius: .65rem;
+  padding: .65rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.indicador dd { font-size: 1.5rem; margin-top: .15rem; }
+.filtros, .campos-saldo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .85rem;
+}
+.campo { display: grid; gap: .35rem; min-width: 0; }
+.campo label { font-weight: 600; font-size: .875rem; }
+.campo input, .campo p-select { width: 100%; }
+.feedback { color: var(--accent); }
+.mensagem-erro { color: var(--p-red-700, #a71d32); }
+:host-context(.dark-theme) .mensagem-erro { color: var(--p-red-300, #fda4af); }
+.mensagem-erro:empty { display: none; }
+.tabela { overflow: auto; margin-top: 1rem; }
+table { border-collapse: collapse; width: 100%; text-align: left; }
+thead { background: var(--canvas); color: var(--muted); }
+th, td { padding: .75rem; border-bottom: 1px solid var(--border); }
+tbody th { font-weight: 600; overflow-wrap: anywhere; }
+.saldo { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.acoes, .rodape { display: flex; gap: .25rem; }
+.rodape { justify-content: flex-end; margin-top: 1rem; }
+.vazio { text-align: center; padding: 2rem 1rem 1rem; color: var(--muted); }
+.formulario { display: grid; gap: .85rem; padding: 0; margin: 0; border: 0; min-width: 0; }

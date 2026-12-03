@@ -16,6 +16,23 @@ public interface CategoriaRepository
             TipoCategoria tipo);
 
     boolean existsByNomeIgnoreCaseAndTipo(
-            String nome, TipoCategoria tipo);
+            String nome,
+            TipoCategoria tipo);
 
+    boolean existsByNomeIgnoreCaseAndTipoAndIdNot(
+            String nome,
+            TipoCategoria tipo,
+            Long id);
+
+    List<Categoria> findAllByOrderByNomeAsc();
+
+    List<Categoria> findByTipoOrderByNomeAsc(
+            TipoCategoria tipo);
+
+    List<Categoria> findByAtivoOrderByNomeAsc(
+            boolean ativo);
+
+    List<Categoria> findByTipoAndAtivoOrderByNomeAsc(
+            TipoCategoria tipo,
+            boolean ativo);
 }

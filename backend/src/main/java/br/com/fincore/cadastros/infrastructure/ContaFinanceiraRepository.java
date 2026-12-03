@@ -16,6 +16,23 @@ public interface ContaFinanceiraRepository
             ContextoFinanceiro contexto);
 
     boolean existsByNomeIgnoreCaseAndContexto(
-            String nome, ContextoFinanceiro contexto);
+            String nome,
+            ContextoFinanceiro contexto);
 
+    boolean existsByNomeIgnoreCaseAndContextoAndIdNot(
+            String nome,
+            ContextoFinanceiro contexto,
+            Long id);
+
+    List<ContaFinanceira> findAllByOrderByNomeAsc();
+
+    List<ContaFinanceira> findByContextoOrderByNomeAsc(
+            ContextoFinanceiro contexto);
+
+    List<ContaFinanceira> findByAtivoOrderByNomeAsc(
+            boolean ativo);
+
+    List<ContaFinanceira> findByContextoAndAtivoOrderByNomeAsc(
+            ContextoFinanceiro contexto,
+            boolean ativo);
 }

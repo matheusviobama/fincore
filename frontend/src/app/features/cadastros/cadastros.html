@@ -1,0 +1,149 @@
+<header class="panel-heading cabecalho">
+  <h1>{{ titulo }}</h1>
+  <p-button [label]="'Nova ' + entidade" icon="pi pi-plus" [disabled]="ocupado()" (onClick)="abrir()" />
+</header>
+
+<dl class="indicadores" aria-label="Resumo dos cadastros">
+  @for (item of indicadores(); track item.rotulo) {
+    <div class="indicador">
+      <i class="pi {{ item.icone }}" aria-hidden="true"></i>
+      <div>
+        <dt>{{ item.rotulo }}</dt>
+        <dd>{{ carregando() || erroLista() ? '—' : item.valor }}</dd>
+      </div>
+    </div>
+  }
+</dl>
+
+<section class="panel" aria-label="Lista de cadastros" [attr.aria-busy]="carregando() || ocupado()">
+  <div class="filtros">
+    <div class="campo">
+      <label for="pesquisa-cadastro">Pesquisar por nome</label>
+      <input pInputText id="pesquisa-cadastro" placeholder="Digite um nome" type="search"
+        [value]="pesquisa()" (input)="pesquisa.set($event.target.value)" />
+    </div>
+    <div class="campo">
+      <label for="filtro-cadastro">{{ filtroPrincipal }}</label>
+      <p-select inputId="filtro-cadastro" [options]="opcoesFiltro" optionLabel="rotulo" optionValue="valor"
+        [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" />
+    </div>
+    <div class="campo">
+      <label for="status-cadastro">Status</label>
+      <p-select inputId="status-cadastro" [options]="opcoesStatus" optionLabel="rotulo" optionValue="valor"
+        [ngModel]="status()" (ngModelChange)="status.set($event)" />
+    </div>
+  </div>
+
+  @if (feedback().mensagem) {
+    <p class="feedback" [class.mensagem-erro]="feedback().erro" [attr.role]="feedback().erro ? 'alert' : 'status'">
+      {{ feedback().mensagem }}
+    </p>
+  }
+  @if (carregando() || ocupado()) {
+    <p class="muted" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+      {{ carregando() ? 'Carregando cadastros…' : 'Processando operação…' }}
+    </p>
+  }
+  @if (erroLista()) {
+    <p role="alert" class="mensagem-erro">{{ erroLista() }}</p>
+    <p-button label="Tentar novamente" icon="pi pi-refresh" severity="secondary" (onClick)="carregar()" />
+  } @else if (!carregando()) {
+    @if (filtrados().length) {
+      <div class="tabela" tabindex="0" role="region" [attr.aria-label]="titulo">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nome</th>
+              @if (contas) { <th scope="col">Contexto</th> }
+              <th scope="col">Tipo</th>
+              @if (contas) { <th scope="col">Saldo inicial</th> }
+              <th scope="col">Status</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (registro of filtrados(); track registro.id) {
+              <tr>
+                <th scope="row">{{ registro.nome }}</th>
+                @if ('contexto' in registro) { <td>{{ registro.contexto }}</td> }
+                <td>{{ rotuloTipo(registro) }}</td>
+                @if ('saldoInicial' in registro) { <td class="saldo">{{ formatarBrl(registro.saldoInicial) }}</td> }
+                <td>
+                  <p-tag [value]="registro.ativo ? 'Ativo' : 'Inativo'" [severity]="registro.ativo ? 'success' : 'secondary'" />
+                </td>
+                <td>
+                  <div class="acoes">
+                    <p-button label="Editar" icon="pi pi-pencil" size="small" severity="secondary" [text]="true"
+                      [ariaLabel]="'Editar ' + registro.nome" [disabled]="ocupado()" (onClick)="abrir(registro)" />
+                    <p-button [label]="registro.ativo ? 'Inativar' : 'Ativar'" size="small" severity="secondary" [text]="true"
+                      [ariaLabel]="(registro.ativo ? 'Inativar ' : 'Ativar ') + registro.nome"
+                      [disabled]="ocupado()" (onClick)="confirmarStatus(registro)" />
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="vazio" role="status">
+        <i class="pi pi-inbox" aria-hidden="true"></i>
+        <p>{{ pesquisa().trim() || filtro() || status()
+          ? 'Nenhum cadastro corresponde aos filtros.'
+          : 'Nenhum cadastro realizado.' }}</p>
+      </div>
+    }
+  }
+</section>
+
+<p-dialog [header]="(selecionado() ? 'Editar ' : 'Nova ') + entidade"
+  [visible]="modal()" (visibleChange)="modal.set($event)" [modal]="true"
+  [closable]="!ocupado()" [closeOnEscape]="!ocupado()" closeAriaLabel="Fechar"
+  [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }">
+  <form [formGroup]="formulario" (ngSubmit)="salvar()">
+    @if (erroFormulario()) {
+      <p role="alert" class="mensagem-erro">{{ erroFormulario() }}</p>
+    }
+    <fieldset [disabled]="ocupado()" class="formulario">
+      <div class="campo">
+        <label for="cadastro-nome">Nome</label>
+        <input pInputText id="cadastro-nome" formControlName="nome" maxlength="100" [attr.aria-invalid]="!!mensagemCampo('nome')" aria-describedby="erro-nome" required />
+        <small class="mensagem-erro" id="erro-nome" aria-live="polite">{{ mensagemCampo('nome') }}</small>
+      </div>
+      @if (contas) {
+        <div class="campo">
+        <label for="cadastro-contexto">Contexto</label>
+        <p-select inputId="cadastro-contexto" formControlName="contexto" [options]="opcoesContexto"
+          optionLabel="rotulo" optionValue="valor" placeholder="Selecione o contexto" [invalid]="!!mensagemCampo('contexto')" [required]="true" />
+        <small class="mensagem-erro" id="erro-contexto" aria-live="polite">{{ mensagemCampo('contexto') }}</small>
+      </div>
+      }
+      <div class="campo">
+        <label for="cadastro-tipo">Tipo</label>
+        <p-select inputId="cadastro-tipo" formControlName="tipo" [options]="opcoesTipo"
+          optionLabel="rotulo" optionValue="valor" placeholder="Selecione o tipo" [invalid]="!!mensagemCampo('tipo')" [required]="true" />
+        <small class="mensagem-erro" id="erro-tipo" aria-live="polite">{{ mensagemCampo('tipo') }}</small>
+      </div>
+      @if (contas) {
+        <div class="campos-saldo">
+          <div class="campo">
+        <label for="cadastro-saldoInicial">Saldo inicial (R$)</label>
+        <input pInputText id="cadastro-saldoInicial" formControlName="saldoInicial"
+          inputmode="decimal" placeholder="0,00" [attr.aria-invalid]="!!mensagemCampo('saldoInicial')" aria-describedby="erro-saldoInicial" required />
+        <small class="mensagem-erro" id="erro-saldoInicial" aria-live="polite">{{ mensagemCampo('saldoInicial') }}</small>
+      </div>
+          <div class="campo">
+        <label for="cadastro-dataSaldoInicial">Data do saldo inicial</label>
+        <input pInputText type="date" id="cadastro-dataSaldoInicial" formControlName="dataSaldoInicial" [attr.aria-invalid]="!!mensagemCampo('dataSaldoInicial')" aria-describedby="erro-dataSaldoInicial" required />
+        <small class="mensagem-erro" id="erro-dataSaldoInicial" aria-live="polite">{{ mensagemCampo('dataSaldoInicial') }}</small>
+      </div>
+        </div>
+      }
+    </fieldset>
+    <div class="rodape">
+      <p-button label="Cancelar" severity="secondary" [text]="true" [disabled]="ocupado()" (onClick)="modal.set(false)" />
+      <p-button type="submit" label="Salvar" icon="pi pi-check" [loading]="ocupado()" />
+    </div>
+  </form>
+</p-dialog>
+<p-confirmdialog [style]="{ width: '27rem', maxWidth: 'calc(100vw - 2rem)' }" />

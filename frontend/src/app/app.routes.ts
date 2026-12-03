@@ -4,6 +4,8 @@ import { FuturePage } from './features/future-page';
 
 export const navigation = [
   { path: 'dashboard', title: 'Dashboard', icon: 'pi-th-large' },
+  { path: 'contas', title: 'Contas financeiras', icon: 'pi-wallet' },
+  { path: 'categorias', title: 'Categorias', icon: 'pi-tags' },
   { path: 'receitas', title: 'Receitas', icon: 'pi-arrow-down-left' },
   { path: 'despesas', title: 'Despesas', icon: 'pi-arrow-up-right' },
   { path: 'contas-a-pagar', title: 'Contas a pagar', icon: 'pi-calendar' },
@@ -14,11 +16,16 @@ export const navigation = [
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-  ...navigation.map(({ path, title }) => ({
-    path,
-    title: `${title} | FinCore`,
-    component: path === 'dashboard' ? Dashboard : FuturePage,
-    data: { title },
-  })),
+  ...navigation.map(({ path, title }) => {
+    const route = { path, title: `${title} | FinCore` };
+    if (path === 'contas' || path === 'categorias') {
+      return {
+        ...route,
+        loadComponent: () => import('./features/cadastros/cadastros').then(m => m.Cadastros),
+        data: { cadastro: path },
+      };
+    }
+    return { ...route, component: path === 'dashboard' ? Dashboard : FuturePage, data: { title } };
+  }),
   { path: '**', redirectTo: 'dashboard' },
 ];

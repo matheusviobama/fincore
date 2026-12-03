@@ -4,7 +4,7 @@ Aplicação financeira local para Windows, planejada para substituir uma planilh
 
 ## Estado do projeto
 
-FIN-001 implementa a fundação técnica na branch local `feature/FIN-001-fundacao`. A tela inicial consulta o backend e apresenta a disponibilidade do H2. As demais áreas identificam as funcionalidades futuras.
+A FIN-001 estabelece a execução local e o painel de disponibilidade do backend e do H2. A FIN-002 implementa o domínio e a persistência financeira. A FIN-003 disponibiliza contas financeiras e categorias no menu, com cadastro, edição, filtros, ativação e inativação. As telas de movimentação e relatórios seguem no roadmap.
 
 ## Ferramentas e dependências
 
@@ -72,6 +72,8 @@ Encerre o JAR em execução antes de refazer o build integrado, pois o Windows p
 
 ## Documentação
 
+- [FIN-002 — Modelagem financeira](docs/FIN-002-MODELAGEM-FINANCEIRA.md)
+- [FIN-003 — Cadastros financeiros](docs/FIN-003-CADASTROS-FINANCEIROS.md)
 - [Arquitetura e compatibilidade da stack](docs/ARCHITECTURE.md)
 - [Requisitos e decisões pendentes](docs/REQUIREMENTS.md)
 - [Roadmap e critérios de entrega](docs/ROADMAP.md)

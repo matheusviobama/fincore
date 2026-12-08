@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { Dashboard } from './features/dashboard';
+
 import { FuturePage } from './features/future-page';
 
 export const navigation = [
@@ -26,6 +26,13 @@ export const routes: Routes = [
         data: { tipo: path === 'receitas' ? 'RECEITA' : 'DESPESA' },
       };
     }
+    if (path === 'dashboard' || path === 'relatorios') {
+      return {
+        ...route,
+        loadComponent: () => import('./features/relatorios/relatorios').then(m => m.Relatorios),
+        data: { dashboard: path === 'dashboard' },
+      };
+    }
     if (path === 'empresa') {
       return { ...route, loadComponent: () => import('./features/empresa/empresa').then(m => m.Empresa) };
     }
@@ -48,7 +55,7 @@ export const routes: Routes = [
         data: { cadastro: path },
       };
     }
-    return { ...route, component: path === 'dashboard' ? Dashboard : FuturePage, data: { title } };
+    return { ...route, component: FuturePage, data: { title } };
   }),
   { path: '**', redirectTo: 'dashboard' },
 ];

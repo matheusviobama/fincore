@@ -43,6 +43,13 @@ public interface LancamentoFinanceiroRepository
             """)
     List<RegistroLancamento> consultarPeriodo(ContextoFinanceiro contexto, LocalDate inicio, LocalDate fim);
 
+    @Query(REGISTROS + """
+            where l.status = br.com.fincore.movimentacoes.domain.StatusLancamento.PENDENTE
+              and (:contexto is null or l.contexto = :contexto)
+            order by l.dataVencimento nulls last, l.id
+            """)
+    List<RegistroLancamento> consultarPendentes(ContextoFinanceiro contexto);
+
     @Query(REGISTROS + " where l.id in :ids")
     List<RegistroLancamento> buscarRegistros(List<Long> ids);
 

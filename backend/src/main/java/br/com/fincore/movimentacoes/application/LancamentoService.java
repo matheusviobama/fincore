@@ -38,6 +38,10 @@ public class LancamentoService {
         return lancamentos.consultarPeriodo(contexto, inicio, fim);
     }
 
+    public List<RegistroLancamento> consultarPendentes(ContextoFinanceiro contexto) {
+        return lancamentos.consultarPendentes(contexto);
+    }
+
     public List<RegistroLancamento> buscarRegistros(List<Long> ids) {
         return ids.isEmpty() ? List.of() : lancamentos.buscarRegistros(ids);
     }

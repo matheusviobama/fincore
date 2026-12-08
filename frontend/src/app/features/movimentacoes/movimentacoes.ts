@@ -14,13 +14,7 @@ import { CategoriasApi, ContasApi } from '../cadastros/cadastros.api';
 import { formatarBrl, problemaCadastro } from '../cadastros/cadastros-formatacao';
 import { Categoria, Conta, contextos } from '../cadastros/cadastros.models';
 import { Contexto, Lancamento, LancamentosApi, ListaLancamentos, Status, TipoLancamento } from './lancamentos.api';
-
-const moedaPositiva = /^(?=.*[1-9])[0-9]{1,17}(?:[,.][0-9]{1,2})?$/;
-
-function dataLocal(data = new Date()): string {
-  return [data.getFullYear(), data.getMonth() + 1, data.getDate()]
-    .map(parte => String(parte).padStart(2, '0')).join('-');
-}
+import { dataLocal, moedaPositiva } from './movimentacoes-formatacao';
 
 @Component({
   selector: 'app-movimentacoes',

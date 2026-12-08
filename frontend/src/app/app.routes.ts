@@ -8,6 +8,7 @@ export const navigation = [
   { path: 'categorias', title: 'Categorias', icon: 'pi-tags' },
   { path: 'receitas', title: 'Receitas', icon: 'pi-arrow-down-left' },
   { path: 'despesas', title: 'Despesas', icon: 'pi-arrow-up-right' },
+  { path: 'transferencias', title: 'Transferências', icon: 'pi-arrow-right-arrow-left' },
   { path: 'contas-a-pagar', title: 'Contas a pagar', icon: 'pi-calendar' },
   { path: 'empresa', title: 'Empresa (PJ)', icon: 'pi-building' },
   { path: 'relatorios', title: 'Relatórios', icon: 'pi-chart-bar' },
@@ -23,6 +24,12 @@ export const routes: Routes = [
         ...route,
         loadComponent: () => import('./features/movimentacoes/movimentacoes').then(m => m.Movimentacoes),
         data: { tipo: path === 'receitas' ? 'RECEITA' : 'DESPESA' },
+      };
+    }
+    if (path === 'transferencias') {
+      return {
+        ...route,
+        loadComponent: () => import('./features/movimentacoes/transferencias').then(m => m.Transferencias),
       };
     }
     if (path === 'contas' || path === 'categorias') {

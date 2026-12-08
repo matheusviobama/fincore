@@ -47,6 +47,12 @@ public class ContaFinanceiraService {
         return repository.findAllByOrderByNomeAsc();
     }
 
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public ContaFinanceira bloquearPorId(Long id) {
+        return repository.bloquearPorId(id).orElseThrow(() ->
+                new CadastroNaoEncontradoException("Conta financeira não encontrada."));
+    }
+
     public ContaFinanceira buscarPorId(Long id) {
 
         return repository.findById(id)

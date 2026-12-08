@@ -5,6 +5,7 @@ import br.com.fincore.cadastros.domain.ContaFinanceira;
 import jakarta.persistence.*;
 import br.com.fincore.shared.domain.ValorMonetario;
 import java.util.Objects;
+import java.util.UUID;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,6 +18,15 @@ public class Transferencia {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "chave_operacao", updatable = false)
+    private UUID chaveOperacao;
+
+    public Transferencia(UUID chaveOperacao, ContaFinanceira origem, ContaFinanceira destino,
+                         String descricao, BigDecimal valor, LocalDate data) {
+        this(origem, destino, descricao, valor, data, null);
+        this.chaveOperacao = Objects.requireNonNull(chaveOperacao);
+    }
 
     public Long getId() {
         return id;

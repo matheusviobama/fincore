@@ -96,12 +96,16 @@
                 <td>
                   @if (registro.status === 'PENDENTE') {
                     <div class="acoes">
+                      @if (!registro.obrigacaoGerenciada) {
                       <p-button label="Editar" severity="secondary" size="small" [text]="true"
                         [disabled]="ocupado() || carregandoCadastros() || !!erroCadastros()" (onClick)="abrirEdicao(registro)" />
+                      }
                       <p-button [label]="acaoLiquidar" size="small" [text]="true"
                         [disabled]="ocupado() || !registro.contaId" (onClick)="abrirLiquidacao(registro)" />
+                      @if (!registro.obrigacaoGerenciada) {
                       <p-button label="Cancelar" severity="danger" size="small" [text]="true"
                         [disabled]="ocupado()" (onClick)="cancelar(registro)" />
+                      }
                     </div>
                   }
                 </td>

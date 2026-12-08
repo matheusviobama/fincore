@@ -22,7 +22,7 @@ public interface LancamentoFinanceiroRepository
             select new br.com.fincore.movimentacoes.application.RegistroLancamento(
                 l.id, l.tipo, l.status, l.contexto, l.descricao, categoria.id, categoria.nome,
                 coalesce(conta.id, contaLiquidacao.id), coalesce(conta.nome, contaLiquidacao.nome),
-                l.valorPrevisto, l.dataCompetencia, l.dataVencimento, q.valor, q.dataLiquidacao)
+                l.valorPrevisto, l.dataCompetencia, l.dataVencimento, q.valor, q.dataLiquidacao, l.obrigacaoGerenciada)
             from LancamentoFinanceiro l
             join l.categoria categoria
             left join l.conta conta
@@ -33,6 +33,9 @@ public interface LancamentoFinanceiroRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select l from LancamentoFinanceiro l where l.id = :id")
     Optional<LancamentoFinanceiro> bloquearPorId(Long id);
+
+    @Query(REGISTROS + " where l.id in :ids")
+    List<RegistroLancamento> buscarRegistros(List<Long> ids);
 
     @Query(REGISTROS + " where l.id = :id")
     Optional<RegistroLancamento> buscarRegistro(Long id);

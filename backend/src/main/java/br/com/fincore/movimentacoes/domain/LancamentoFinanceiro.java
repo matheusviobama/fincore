@@ -57,6 +57,9 @@ public class LancamentoFinanceiro {
     @Column(length = 1000)
     private String observacao;
 
+    @Column(name = "obrigacao_gerenciada", nullable = false, updatable = false)
+    private boolean obrigacaoGerenciada;
+
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm;
 
@@ -115,6 +118,19 @@ public class LancamentoFinanceiro {
         definirDados(categoria, descricao, contexto, valorPrevisto, dataVencimento);
         this.conta = conta;
         this.dataCompetencia = dataCompetencia;
+    }
+
+    public static LancamentoFinanceiro despesaGerenciada(Categoria categoria, ContaFinanceira conta, String descricao,
+                                                         ContextoFinanceiro contexto, BigDecimal valorPrevisto,
+                                                         LocalDate dataCompetencia, LocalDate dataVencimento) {
+        var despesa = new LancamentoFinanceiro(categoria, conta, descricao, contexto, TipoLancamento.DESPESA,
+                valorPrevisto, dataCompetencia, Objects.requireNonNull(dataVencimento));
+        despesa.obrigacaoGerenciada = true;
+        return despesa;
+    }
+
+    public boolean isObrigacaoGerenciada() {
+        return obrigacaoGerenciada;
     }
 
     public ContaFinanceira getConta() {

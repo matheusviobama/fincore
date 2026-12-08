@@ -24,6 +24,7 @@ export interface Lancamento extends DadosLancamento {
   conta: string | null;
   valorLiquidado: string | null;
   dataLiquidacao: string | null;
+  obrigacaoGerenciada?: boolean;
 }
 
 export interface ListaLancamentos {

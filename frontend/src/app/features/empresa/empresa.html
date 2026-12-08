@@ -11,7 +11,7 @@
   </div>
 </header>
 
-<form class="filtros cabecalho" (ngSubmit)="carregar()">
+<form class="filtros cabecalho" (submit)="$event.preventDefault(); carregar()">
   <div class="campo">
     <label for="empresa-mes">Competência</label>
     <input pInputText id="empresa-mes" type="month" [formControl]="mes" required />
@@ -85,7 +85,7 @@
 <p-dialog [header]="modal() ? titulos[modal()!] : ''" [visible]="!!modal()" (visibleChange)="!$event && fechar()"
   [modal]="true" [closable]="!ocupado()" [closeOnEscape]="!ocupado()" closeAriaLabel="Fechar"
   [style]="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }">
-  <form (ngSubmit)="salvar()">
+  <form (submit)="$event.preventDefault(); salvar()">
     @if (erroModal()) { <p class="mensagem-erro" role="alert">{{ erroModal() }}</p> }
     <fieldset class="formulario" [disabled]="ocupado()">
       @switch (modal()) {

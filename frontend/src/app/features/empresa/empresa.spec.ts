@@ -33,7 +33,9 @@ describe('Empresa PJ', () => {
       parametroId: 1, referencia: 'Receita sintética', base: '7000,00', referenciaCalculo: '20000,00',
     });
     harness.detectChanges();
-    componente.salvar();
+    const formulario = document.getElementById('est-base')?.closest('form');
+    expect(formulario).toBeTruthy();
+    formulario!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     const envio = http.expectOne({ method: 'POST', url: base + '/estimativas' });
     expect(envio.request.body).toMatchObject({ mes, parametroId: 1, base: '7000.00', referenciaCalculo: '20000.00' });
     envio.flush({});

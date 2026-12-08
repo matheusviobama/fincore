@@ -34,6 +34,15 @@ public interface LancamentoFinanceiroRepository
     @Query("select l from LancamentoFinanceiro l where l.id = :id")
     Optional<LancamentoFinanceiro> bloquearPorId(Long id);
 
+    @Query(REGISTROS + """
+            where (:contexto is null or l.contexto = :contexto)
+              and (l.dataCompetencia between :inicio and :fim
+                   or l.dataVencimento between :inicio and :fim
+                   or q.dataLiquidacao between :inicio and :fim)
+            order by l.id
+            """)
+    List<RegistroLancamento> consultarPeriodo(ContextoFinanceiro contexto, LocalDate inicio, LocalDate fim);
+
     @Query(REGISTROS + " where l.id in :ids")
     List<RegistroLancamento> buscarRegistros(List<Long> ids);
 

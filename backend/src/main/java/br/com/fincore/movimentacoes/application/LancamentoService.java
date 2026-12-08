@@ -8,10 +8,12 @@ import br.com.fincore.movimentacoes.domain.*;
 import br.com.fincore.movimentacoes.infrastructure.LancamentoFinanceiroRepository;
 import br.com.fincore.movimentacoes.infrastructure.LiquidacaoFinanceiraRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -31,6 +33,18 @@ public class LancamentoService {
 
     public record Dados(String descricao, ContextoFinanceiro contexto, Long categoriaId, Long contaId,
                         BigDecimal valorPrevisto, LocalDate dataCompetencia, LocalDate dataVencimento) {}
+
+    public List<RegistroLancamento> buscarRegistros(List<Long> ids) {
+        return ids.isEmpty() ? List.of() : lancamentos.buscarRegistros(ids);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public LancamentoFinanceiro criarDespesaGerenciada(Dados dados) {
+        var categoria = categorias.buscarPorId(dados.categoriaId());
+        var conta = contas.bloquearPorId(dados.contaId());
+        return lancamentos.save(LancamentoFinanceiro.despesaGerenciada(categoria, conta, dados.descricao(),
+                dados.contexto(), dados.valorPrevisto(), dados.dataCompetencia(), dados.dataVencimento()));
+    }
 
     public RegistroLancamento buscar(Long id) {
         return lancamentos.buscarRegistro(id).orElseThrow(this::naoEncontrado);
@@ -58,6 +72,7 @@ public class LancamentoService {
     @Transactional
     public RegistroLancamento atualizar(Long id, Dados dados) {
         var lancamento = bloquearPendente(id);
+        validarEdicaoDireta(lancamento);
         var categoria = categorias.buscarPorId(dados.categoriaId());
         var conta = contas.buscarPorId(dados.contaId());
         lancamento.atualizar(categoria, conta, dados.descricao(), dados.contexto(),
@@ -68,6 +83,7 @@ public class LancamentoService {
     @Transactional
     public RegistroLancamento cancelar(Long id) {
         var lancamento = bloquearPendente(id);
+        validarEdicaoDireta(lancamento);
         lancamento.cancelar();
         return new RegistroLancamento(lancamento, null);
     }
@@ -80,6 +96,12 @@ public class LancamentoService {
         }
         var liquidacao = new LiquidacaoFinanceira(lancamento, lancamento.getConta(), valor, data, null);
         return new RegistroLancamento(lancamento, liquidacoes.save(liquidacao));
+    }
+
+    private void validarEdicaoDireta(LancamentoFinanceiro lancamento) {
+        if (lancamento.isObrigacaoGerenciada()) {
+            throw new LancamentoGerenciadoException();
+        }
     }
 
     private LancamentoFinanceiro bloquearPendente(Long id) {

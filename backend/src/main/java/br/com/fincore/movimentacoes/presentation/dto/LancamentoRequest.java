@@ -6,7 +6,7 @@ import br.com.fincore.movimentacoes.domain.TipoLancamento;
 import jakarta.validation.constraints.*;
 import tools.jackson.databind.JsonNode;
 
-import java.math.BigDecimal;
+import br.com.fincore.shared.presentation.DecimalMonetario;
 import java.time.LocalDate;
 
 public record LancamentoRequest(TipoLancamento tipo, @NotBlank @Size(max = 200) String descricao,
@@ -15,14 +15,7 @@ public record LancamentoRequest(TipoLancamento tipo, @NotBlank @Size(max = 200) 
                                 @NotNull LocalDate dataCompetencia, LocalDate dataVencimento) {
 
     public LancamentoService.Dados dados() {
-        return new LancamentoService.Dados(descricao, contexto, categoriaId, contaId, decimal(valorPrevisto),
+        return new LancamentoService.Dados(descricao, contexto, categoriaId, contaId, DecimalMonetario.ler(valorPrevisto),
                 dataCompetencia, dataVencimento);
-    }
-
-    static BigDecimal decimal(JsonNode valor) {
-        if (!valor.isTextual() || !valor.stringValue().matches("[0-9]{1,17}(\\.[0-9]{1,2})?")) {
-            throw new IllegalArgumentException("Informe o valor como uma string decimal válida.");
-        }
-        return new BigDecimal(valor.stringValue());
     }
 }

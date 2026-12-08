@@ -37,6 +37,7 @@ class SpaControllerTest {
             "/categorias",
             "/receitas",
             "/despesas",
+            "/transferencias",
             "/contas-a-pagar",
             "/empresa",
             "/relatorios",

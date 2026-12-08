@@ -1,0 +1,98 @@
+<header class="panel-heading cabecalho">
+  <h1>Transferências</h1>
+  <p-button label="Nova transferência" icon="pi pi-plus" [disabled]="ativas().length < 2 || ocupado()"
+    (onClick)="abrir()" />
+</header>
+
+<section class="panel" aria-label="Histórico de transferências" [attr.aria-busy]="carregando()">
+  @if (!carregandoContas() && !erroContas() && ativas().length < 2) {
+    <p>Cadastre duas contas ativas para transferir entre elas. <a routerLink="/contas">Abrir contas financeiras</a></p>
+  }
+  <p>Saídas para contas externas são registradas em <a routerLink="/despesas">Despesas</a>.</p>
+  <form class="filtros" [formGroup]="filtros" (ngSubmit)="buscar()">
+    <div class="campo">
+      <label for="filtro-origem">Conta de origem</label>
+      <p-select inputId="filtro-origem" [options]="opcoes()" optionLabel="rotulo" optionValue="id"
+        formControlName="origemId" [showClear]="true" placeholder="Todas" />
+    </div>
+    <div class="campo">
+      <label for="filtro-destino">Conta de destino</label>
+      <p-select inputId="filtro-destino" [options]="opcoes()" optionLabel="rotulo" optionValue="id"
+        formControlName="destinoId" [showClear]="true" placeholder="Todas" />
+    </div>
+    <div class="campo">
+      <label for="filtro-inicio">Data inicial</label>
+      <input pInputText id="filtro-inicio" formControlName="inicio" type="date" />
+    </div>
+    <div class="campo">
+      <label for="filtro-fim">Data final</label>
+      <input pInputText id="filtro-fim" formControlName="fim" type="date" />
+    </div>
+    <div class="rodape"><p-button type="submit" label="Filtrar" icon="pi pi-filter" [loading]="carregando()" /></div>
+  </form>
+  @if (feedback()) { <p role="status" class="feedback">{{ feedback() }}</p> }
+  @if (erroContas()) {
+    <p role="alert" class="mensagem-erro">{{ erroContas() }}</p>
+    <p-button label="Recarregar contas" (onClick)="carregarContas()" />
+  }
+  @if (carregando()) {
+    <p role="status">Carregando transferências…</p>
+  } @else if (erroLista()) {
+    <p role="alert" class="mensagem-erro">{{ erroLista() }}</p>
+  } @else if (lista().length) {
+    <div class="tabela" tabindex="0" role="region" aria-label="Transferências encontradas">
+      <table>
+        <thead><tr><th scope="col">Data</th><th scope="col">Origem</th><th scope="col">Destino</th>
+          <th scope="col">Valor</th><th scope="col">Descrição</th></tr></thead>
+        <tbody>
+          @for (registro of lista(); track registro.id) {
+            <tr><td>{{ exibirData(registro.dataTransferencia) }}</td>
+              <td>{{ registro.origem.nome }} ({{ registro.origem.contexto }})</td>
+              <td>{{ registro.destino.nome }} ({{ registro.destino.contexto }})</td>
+              <td class="saldo">{{ formatarBrl(registro.valor) }}</td><td>{{ registro.descricao ?? '—' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="vazio" role="status">Nenhuma transferência corresponde aos filtros.</p>
+  }
+</section>
+
+<p-dialog header="Nova transferência" [visible]="modal()" (visibleChange)="modal.set($event)" [modal]="true"
+  [closable]="!ocupado()" [closeOnEscape]="!ocupado()" closeAriaLabel="Fechar"
+  [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }">
+  <form [formGroup]="formulario" (ngSubmit)="salvar()">
+    @if (erroModal()) { <p role="alert" class="mensagem-erro">{{ erroModal() }}</p> }
+    <fieldset class="formulario" [disabled]="ocupado()">
+      <div class="campo">
+        <label for="transferencia-origem">Conta de origem</label>
+        <p-select inputId="transferencia-origem" [options]="ativas()" optionLabel="rotulo" optionValue="id"
+          formControlName="origemId" placeholder="Selecione a origem" [required]="true" />
+      </div>
+      <div class="campo">
+        <label for="transferencia-destino">Conta de destino</label>
+        <p-select inputId="transferencia-destino" [options]="ativas()" optionLabel="rotulo" optionValue="id"
+          formControlName="destinoId" placeholder="Selecione o destino" [required]="true" />
+      </div>
+      <div class="campos-saldo">
+        <div class="campo">
+          <label for="transferencia-valor">Valor (R$)</label>
+          <input pInputText id="transferencia-valor" formControlName="valor" inputmode="decimal" required />
+        </div>
+        <div class="campo">
+          <label for="transferencia-data">Data</label>
+          <input pInputText id="transferencia-data" formControlName="dataTransferencia" type="date" required />
+        </div>
+      </div>
+      <div class="campo">
+        <label for="transferencia-descricao">Descrição (opcional)</label>
+        <input pInputText id="transferencia-descricao" formControlName="descricao" maxlength="200" />
+      </div>
+    </fieldset>
+    <div class="rodape">
+      <p-button label="Voltar" severity="secondary" [text]="true" [disabled]="ocupado()" (onClick)="modal.set(false)" />
+      <p-button type="submit" label="Registrar" icon="pi pi-check" [loading]="ocupado()" />
+    </div>
+  </form>
+</p-dialog>

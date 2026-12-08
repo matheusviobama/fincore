@@ -1,0 +1,193 @@
+<header class="panel-heading cabecalho">
+  <h1>{{ titulo }}</h1>
+  <p-button [label]="receita ? 'Nova receita' : 'Nova despesa'" icon="pi pi-plus"
+    [disabled]="ocupado() || carregandoCadastros() || !!erroCadastros()" (onClick)="abrirEdicao()" />
+</header>
+
+<dl class="indicadores" aria-label="Totais dos lançamentos filtrados">
+  <div class="indicador">
+    <i class="pi pi-calendar" aria-hidden="true"></i>
+    <div><dt>Previsto</dt><dd>{{ !carregando() && lista() ? formatarBrl(lista()!.previsto) : '—' }}</dd></div>
+  </div>
+  <div class="indicador">
+    <i class="pi pi-check-circle" aria-hidden="true"></i>
+    <div><dt>Liquidado</dt><dd>{{ !carregando() && lista() ? formatarBrl(lista()!.liquidado) : '—' }}</dd></div>
+  </div>
+  <div class="indicador">
+    <i class="pi pi-clock" aria-hidden="true"></i>
+    <div><dt>Pendente</dt><dd>{{ !carregando() && lista() ? formatarBrl(lista()!.pendente) : '—' }}</dd></div>
+  </div>
+</dl>
+
+<section class="panel" [attr.aria-label]="'Lista de ' + titulo" [attr.aria-busy]="carregando() || ocupado()">
+  <form class="filtros" [formGroup]="filtros">
+    <div class="campo">
+      <label for="filtro-mes">Mês de vencimento</label>
+      <input pInputText id="filtro-mes" type="month" formControlName="mes" />
+      @if (filtros.controls.mes.value) {
+        <p-button label="Todos os meses" size="small" [text]="true" (onClick)="filtros.controls.mes.setValue('')" />
+      }
+    </div>
+    <div class="campo">
+      <label for="filtro-contexto">Contexto</label>
+      <p-select inputId="filtro-contexto" [options]="opcoesContexto" optionLabel="rotulo" optionValue="valor"
+        formControlName="contexto" placeholder="Todos" [showClear]="true" />
+    </div>
+    <div class="campo">
+      <label for="filtro-categoria">Categoria</label>
+      <p-select inputId="filtro-categoria" [options]="categorias()" optionLabel="nome" optionValue="id"
+        formControlName="categoriaId" placeholder="Todas" [showClear]="true" />
+    </div>
+    <div class="campo">
+      <label for="filtro-conta">Conta</label>
+      <p-select inputId="filtro-conta" [options]="contasFiltro()" optionLabel="nome" optionValue="id"
+        formControlName="contaId" placeholder="Todas" [showClear]="true" />
+    </div>
+    <div class="campo">
+      <label for="filtro-status">Status</label>
+      <p-select inputId="filtro-status" [options]="opcoesStatus" optionLabel="rotulo" optionValue="valor"
+        formControlName="status" placeholder="Todos" [showClear]="true" />
+    </div>
+    <div class="campo">
+      <label for="filtro-descricao">Pesquisar por descrição</label>
+      <input pInputText id="filtro-descricao" type="search" formControlName="descricao" />
+    </div>
+  </form>
+
+  @if (feedback()) { <p role="status" class="feedback">{{ feedback() }}</p> }
+  @if (erroAcao()) { <p role="alert" class="mensagem-erro">{{ erroAcao() }}</p> }
+  @if (erroCadastros()) {
+    <p role="alert" class="mensagem-erro">{{ erroCadastros() }}</p>
+    <p-button label="Recarregar contas e categorias" severity="secondary" (onClick)="carregarCadastros()" />
+  }
+  @if (carregando() || ocupado()) {
+    <p role="status" class="muted"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+      {{ ocupado() ? 'Processando operação…' : 'Carregando lançamentos…' }}
+    </p>
+  }
+  @if (erroLista()) {
+    <p role="alert" class="mensagem-erro">{{ erroLista() }}</p>
+    <p-button label="Tentar novamente" severity="secondary" (onClick)="atualizarLista()" />
+  } @else if (!carregando()) {
+    @if (lista()?.registros?.length) {
+      <div class="tabela" tabindex="0" role="region" [attr.aria-label]="titulo">
+        <table>
+          <thead><tr>
+            <th scope="col">Descrição</th><th scope="col">Contexto</th><th scope="col">Categoria</th>
+            <th scope="col">Conta</th><th scope="col">Vencimento</th><th scope="col">Previsto</th>
+            <th scope="col">Liquidação</th><th scope="col">Status</th><th scope="col">Ações</th>
+          </tr></thead>
+          <tbody>
+            @for (registro of lista()?.registros; track registro.id) {
+              <tr>
+                <th scope="row">{{ registro.descricao }}</th>
+                <td>{{ registro.contexto }}</td>
+                <td>{{ registro.categoria }}</td>
+                <td>{{ registro.conta ?? '—' }}</td>
+                <td>{{ registro.dataVencimento?.split('-')?.reverse()?.join('/') ?? '—' }}</td>
+                <td class="saldo">{{ formatarBrl(registro.valorPrevisto) }}</td>
+                <td class="saldo">
+                  @if (registro.valorLiquidado) {
+                    {{ formatarBrl(registro.valorLiquidado) }}<br />
+                    <small>{{ registro.dataLiquidacao?.split('-')?.reverse()?.join('/') }}</small>
+                  } @else { — }
+                </td>
+                <td><p-tag [value]="status[registro.status].rotulo" [severity]="status[registro.status].cor" /></td>
+                <td>
+                  @if (registro.status === 'PENDENTE') {
+                    <div class="acoes">
+                      <p-button label="Editar" severity="secondary" size="small" [text]="true"
+                        [disabled]="ocupado() || carregandoCadastros() || !!erroCadastros()" (onClick)="abrirEdicao(registro)" />
+                      <p-button [label]="acaoLiquidar" size="small" [text]="true"
+                        [disabled]="ocupado() || !registro.contaId" (onClick)="abrirLiquidacao(registro)" />
+                      <p-button label="Cancelar" severity="danger" size="small" [text]="true"
+                        [disabled]="ocupado()" (onClick)="cancelar(registro)" />
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="vazio" role="status">
+        <i class="pi pi-inbox" aria-hidden="true"></i><p>Nenhum lançamento corresponde aos filtros.</p>
+      </div>
+    }
+  }
+</section>
+
+<p-dialog [header]="selecionado() ? 'Editar lançamento' : (receita ? 'Nova receita' : 'Nova despesa')"
+  [visible]="modal() === 'edicao'" (visibleChange)="!$event && modal.set(null)" [modal]="true"
+  [closable]="!ocupado()" [closeOnEscape]="!ocupado()" closeAriaLabel="Fechar"
+  [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }">
+  <form [formGroup]="formulario" (ngSubmit)="salvar()">
+    @if (erroModal()) { <p role="alert" class="mensagem-erro">{{ erroModal() }}</p> }
+    <fieldset class="formulario" [disabled]="ocupado()">
+      <div class="campo">
+        <label for="lancamento-descricao">Descrição</label>
+        <input pInputText id="lancamento-descricao" formControlName="descricao" maxlength="200" required />
+      </div>
+      <div class="campo">
+        <label for="lancamento-contexto">Contexto financeiro</label>
+        <p-select inputId="lancamento-contexto" [options]="opcoesContexto" optionLabel="rotulo" optionValue="valor"
+          formControlName="contexto" [required]="true" placeholder="Selecione o contexto"
+          (onChange)="formulario.controls.contaId.setValue(null)" />
+      </div>
+      <div class="campo">
+        <label for="lancamento-categoria">Categoria</label>
+        <p-select inputId="lancamento-categoria" [options]="categoriasAtivas()" optionLabel="nome" optionValue="id"
+          formControlName="categoriaId" [required]="true" placeholder="Selecione a categoria" />
+      </div>
+      <div class="campo">
+        <label for="lancamento-conta">Conta financeira</label>
+        <p-select inputId="lancamento-conta" [options]="contasEdicao()" optionLabel="nome" optionValue="id"
+          formControlName="contaId" [required]="true" placeholder="Selecione a conta" />
+      </div>
+      <div class="campo">
+        <label for="lancamento-valor">Valor previsto (R$)</label>
+        <input pInputText id="lancamento-valor" inputmode="decimal" formControlName="valorPrevisto" required />
+      </div>
+      <div class="campos-saldo">
+        <div class="campo">
+          <label for="lancamento-competencia">Data de competência</label>
+          <input pInputText id="lancamento-competencia" type="date" formControlName="dataCompetencia" required />
+        </div>
+        <div class="campo">
+          <label for="lancamento-vencimento">Data de vencimento</label>
+          <input pInputText id="lancamento-vencimento" type="date" formControlName="dataVencimento" />
+        </div>
+      </div>
+    </fieldset>
+    <div class="rodape">
+      <p-button label="Voltar" severity="secondary" [text]="true" [disabled]="ocupado()" (onClick)="modal.set(null)" />
+      <p-button type="submit" label="Salvar" icon="pi pi-check" [loading]="ocupado()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-dialog [header]="acaoLiquidar + ' lançamento'" [visible]="modal() === 'liquidacao'"
+  (visibleChange)="!$event && modal.set(null)" [modal]="true" [closable]="!ocupado()" [closeOnEscape]="!ocupado()"
+  closeAriaLabel="Fechar" [style]="{ width: '27rem', maxWidth: 'calc(100vw - 2rem)' }">
+  <p>{{ selecionado()?.descricao }}. Confirme o valor efetivo da quitação integral.</p>
+  <form [formGroup]="liquidacao" (ngSubmit)="liquidar()">
+    @if (erroModal()) { <p role="alert" class="mensagem-erro">{{ erroModal() }}</p> }
+    <fieldset class="formulario" [disabled]="ocupado()">
+      <div class="campo">
+        <label for="liquidacao-valor">Valor efetivo (R$)</label>
+        <input pInputText id="liquidacao-valor" inputmode="decimal" formControlName="valor" required />
+      </div>
+      <div class="campo">
+        <label for="liquidacao-data">Data efetiva</label>
+        <input pInputText id="liquidacao-data" type="date" formControlName="dataLiquidacao" required />
+      </div>
+    </fieldset>
+    <div class="rodape">
+      <p-button label="Voltar" severity="secondary" [text]="true" [disabled]="ocupado()" (onClick)="modal.set(null)" />
+      <p-button type="submit" [label]="acaoLiquidar" [loading]="ocupado()" />
+    </div>
+  </form>
+</p-dialog>
+
+<p-confirmdialog [style]="{ width: '27rem', maxWidth: 'calc(100vw - 2rem)' }" />

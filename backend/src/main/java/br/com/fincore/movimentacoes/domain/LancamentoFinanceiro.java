@@ -3,10 +3,10 @@ package br.com.fincore.movimentacoes.domain;
 
 import br.com.fincore.cadastros.domain.Categoria;
 import br.com.fincore.cadastros.domain.ContextoFinanceiro;
+import br.com.fincore.cadastros.domain.ContaFinanceira;
 import br.com.fincore.shared.domain.ValorMonetario;
 import java.util.Objects;
 import jakarta.persistence.*;
-
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -23,6 +23,10 @@ public class LancamentoFinanceiro {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conta_id")
+    private ContaFinanceira conta;
 
     @Column(nullable = false, length = 200)
     private String descricao;
@@ -82,9 +86,44 @@ public class LancamentoFinanceiro {
             LocalDate dataVencimento,
             String observacao) {
 
-        this.categoria = Objects.requireNonNull(categoria);
-        this.contexto = Objects.requireNonNull(contexto);
         this.tipo = Objects.requireNonNull(tipo);
+        this.dataCompetencia = Objects.requireNonNull(dataCompetencia);
+        definirDados(categoria, descricao, contexto, valorPrevisto, dataVencimento);
+        if (observacao != null && observacao.length() > 1000) {
+            throw new IllegalArgumentException(
+                    "A observação deve possuir até 1000 caracteres.");
+        }
+
+        this.observacao = observacao;
+        this.status = StatusLancamento.PENDENTE;
+    }
+
+    public LancamentoFinanceiro(Categoria categoria, ContaFinanceira conta, String descricao,
+                                ContextoFinanceiro contexto, TipoLancamento tipo,
+                                BigDecimal valorPrevisto, LocalDate dataCompetencia, LocalDate dataVencimento) {
+        this(categoria, descricao, contexto, tipo, valorPrevisto, dataCompetencia, dataVencimento, null);
+        validarConta(conta, contexto);
+        this.conta = conta;
+    }
+
+    public void atualizar(Categoria categoria, ContaFinanceira conta, String descricao,
+                          ContextoFinanceiro contexto, BigDecimal valorPrevisto,
+                          LocalDate dataCompetencia, LocalDate dataVencimento) {
+        validarPendente();
+        validarConta(conta, contexto);
+        Objects.requireNonNull(dataCompetencia);
+        definirDados(categoria, descricao, contexto, valorPrevisto, dataVencimento);
+        this.conta = conta;
+        this.dataCompetencia = dataCompetencia;
+    }
+
+    public ContaFinanceira getConta() {
+        return conta;
+    }
+
+    private void definirDados(Categoria categoria, String descricao, ContextoFinanceiro contexto,
+                              BigDecimal valorPrevisto, LocalDate dataVencimento) {
+        Objects.requireNonNull(categoria);
 
         if (!categoria.isAtivo()) {
             throw new IllegalArgumentException(
@@ -102,19 +141,23 @@ public class LancamentoFinanceiro {
                     "Informe uma descrição válida de até 200 caracteres.");
         }
 
-        if (observacao != null && observacao.length() > 1000) {
-            throw new IllegalArgumentException(
-                    "A observação deve possuir até 1000 caracteres.");
-        }
-
-        this.descricao = descricao.strip();
+        Objects.requireNonNull(contexto);
         this.valorPrevisto = ValorMonetario.positivo(valorPrevisto);
-        this.dataCompetencia = Objects.requireNonNull(dataCompetencia);
+        this.categoria = categoria;
+        this.contexto = contexto;
+        this.descricao = descricao.strip();
         this.dataVencimento = dataVencimento;
-        this.observacao = observacao;
-        this.status = StatusLancamento.PENDENTE;
     }
 
+    private void validarConta(ContaFinanceira conta, ContextoFinanceiro contexto) {
+        Objects.requireNonNull(conta);
+        if (!conta.isAtivo()) {
+            throw new IllegalArgumentException("A conta financeira está inativa.");
+        }
+        if (conta.getContexto() != contexto) {
+            throw new IllegalArgumentException("A conta não corresponde ao contexto do lançamento.");
+        }
+    }
 
     void liquidar() {
 
@@ -194,8 +237,5 @@ public class LancamentoFinanceiro {
                     "O lançamento não está pendente.");
         }
     }
-
-
-
 
 }

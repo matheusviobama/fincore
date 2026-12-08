@@ -102,6 +102,12 @@ public class LiquidacaoFinanceira {
                     "A conta não corresponde ao contexto do lançamento.");
         }
 
+        ContaFinanceira contaPrevista = lancamento.getConta();
+        if (contaPrevista != null && contaPrevista != conta
+                && (contaPrevista.getId() == null || !contaPrevista.getId().equals(conta.getId()))) {
+            throw new IllegalArgumentException("A liquidação deve utilizar a conta do lançamento.");
+        }
+
         if (observacao != null && observacao.length() > 1000) {
             throw new IllegalArgumentException(
                     "A observação deve possuir até 1000 caracteres.");

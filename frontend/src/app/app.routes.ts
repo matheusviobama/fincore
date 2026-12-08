@@ -18,6 +18,13 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   ...navigation.map(({ path, title }) => {
     const route = { path, title: `${title} | FinCore` };
+    if (path === 'receitas' || path === 'despesas') {
+      return {
+        ...route,
+        loadComponent: () => import('./features/movimentacoes/movimentacoes').then(m => m.Movimentacoes),
+        data: { tipo: path === 'receitas' ? 'RECEITA' : 'DESPESA' },
+      };
+    }
     if (path === 'contas' || path === 'categorias') {
       return {
         ...route,

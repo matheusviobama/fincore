@@ -34,6 +34,10 @@ public class LancamentoService {
     public record Dados(String descricao, ContextoFinanceiro contexto, Long categoriaId, Long contaId,
                         BigDecimal valorPrevisto, LocalDate dataCompetencia, LocalDate dataVencimento) {}
 
+    public List<RegistroLancamento> consultarPeriodo(ContextoFinanceiro contexto, LocalDate inicio, LocalDate fim) {
+        return lancamentos.consultarPeriodo(contexto, inicio, fim);
+    }
+
     public List<RegistroLancamento> buscarRegistros(List<Long> ids) {
         return ids.isEmpty() ? List.of() : lancamentos.buscarRegistros(ids);
     }

@@ -1,0 +1,170 @@
+<header class="panel-heading cabecalho">
+  <h1>Empresa (PJ)</h1>
+  <div class="acoes">
+    <p-button label="Novo parâmetro tributário" [disabled]="emConsulta() || ocupado()" (onClick)="abrir('parametro')" />
+    <p-button label="Registrar pró-labore" severity="secondary" [disabled]="emConsulta() || ocupado() || !dados()"
+      (onClick)="abrir('proLabore')" />
+    <p-button label="Registrar tributo" severity="secondary" [disabled]="emConsulta() || ocupado() || !dados()"
+      (onClick)="abrir('tributo')" />
+    <p-button label="Estimar tributo" severity="secondary" [disabled]="emConsulta() || ocupado() || !vigentes().length"
+      (onClick)="abrir('estimativa')" />
+  </div>
+</header>
+
+<form class="filtros cabecalho" (submit)="$event.preventDefault(); carregar()">
+  <div class="campo">
+    <label for="empresa-mes">Competência</label>
+    <input pInputText id="empresa-mes" type="month" [formControl]="mes" required />
+  </div>
+  <div class="rodape"><p-button type="submit" label="Consultar mês" [loading]="emConsulta()" [disabled]="ocupado()" /></div>
+</form>
+@if (erro()) { <p class="mensagem-erro" role="alert">{{ erro() }}</p> }
+@if (feedback()) { <p role="status">{{ feedback() }}</p> }
+
+@if (dados(); as d) {
+  <dl class="indicadores" aria-label="Indicadores empresariais">
+    <div class="indicador"><div><dt>Faturamento por competência</dt><dd>{{ moeda(d.faturamento) }}</dd></div></div>
+    <div class="indicador"><div><dt>Recebido no mês</dt><dd>{{ moeda(d.recebido) }}</dd></div></div>
+    <div class="indicador"><div><dt>Despesas pagas</dt><dd>{{ moeda(d.despesasPagas) }}</dd></div></div>
+    <div class="indicador"><div><dt>Tributos pagos (incluídos nas despesas)</dt><dd>{{ moeda(d.tributosPagos) }}</dd></div></div>
+    <div class="indicador"><div><dt>Resultado líquido de caixa</dt><dd>{{ moeda(d.resultadoCaixa) }}</dd></div></div>
+  </dl>
+
+  <section class="panel cabecalho" aria-label="Histórico de impostos e pró-labore">
+    <h2>Impostos e pró-labore</h2>
+    <p>Estimativas gerenciais. Informe o valor efetivamente apurado para registrar a despesa.</p>
+    @if (!vigentes().length) { <p>Dados insuficientes para estimar. Cadastre parâmetros vigentes para {{ exibirData(mesConsultado()) }}.</p> }
+    @if (d.obrigacoes.length) {
+      <div class="tabela" tabindex="0" role="region" aria-label="Obrigações do mês">
+        <table>
+          <thead><tr><th scope="col">Obrigação</th><th scope="col">Referência</th><th scope="col">Base ou bruto</th><th scope="col">Estimativa</th>
+            <th scope="col">Apurado ou líquido</th><th scope="col">Pago</th><th scope="col">Pendente</th><th scope="col">Ações</th></tr></thead>
+          <tbody>
+            @for (o of d.obrigacoes; track o.id) {
+              <tr><th scope="row">{{ rotulos[o.tipo] }}</th><td>{{ o.referencia }}</td><td>{{ moeda(o.base) }}</td><td>{{ moeda(o.estimado) }}</td>
+                <td>{{ moeda(o.apurado) }}</td><td>{{ moeda(o.pago) }}</td><td>{{ moeda(o.pendente) }}</td>
+                <td>
+                  @if (o.apurado === null) { <p-button label="Confirmar valor" size="small" [text]="true"
+                    [disabled]="emConsulta() || ocupado()" (onClick)="abrir('apuracao', o)" /> }
+                  @if (o.despesa?.status === 'PENDENTE') { <p-button label="Pagar" size="small" [text]="true"
+                    [disabled]="emConsulta() || ocupado()" (onClick)="abrir('pagamento', o)" /> }
+                </td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p class="vazio">Nenhuma obrigação nesta competência.</p> }
+  </section>
+
+  <section class="panel cabecalho">
+    <h2>Transferências entre PJ e PF</h2>
+    <a routerLink="/transferencias">Abrir transferências</a>
+    @if (d.transferencias.length) {
+      <div class="tabela" tabindex="0" role="region" aria-label="Transferências PJ e PF no mês">
+        <table><thead><tr><th scope="col">Data</th><th scope="col">Origem</th><th scope="col">Destino</th>
+          <th scope="col">Valor</th></tr></thead>
+          <tbody>
+            @for (t of d.transferencias; track t.id) {
+              <tr><td>{{ exibirData(t.dataTransferencia) }}</td><td>{{ t.origem.nome }} ({{ t.origem.contexto }})</td>
+                <td>{{ t.destino.nome }} ({{ t.destino.contexto }})</td><td>{{ moeda(t.valor) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p class="vazio">Nenhuma transferência entre contextos neste mês.</p> }
+  </section>
+}
+
+<section class="panel">
+  <h2>Parâmetros vigentes na competência</h2>
+  @for (p of vigentes(); track p.id) {
+    <p>{{ rotulos[p.tipo] }} · {{ p.identificacao }} · {{ p.percentual }}% · {{ exibirData(p.inicio) }} a {{ exibirData(p.fim) }}</p>
+  } @empty { <p>Nenhum parâmetro vigente.</p> }
+</section>
+
+<p-dialog [header]="modal() ? titulos[modal()!] : ''" [visible]="!!modal()" (visibleChange)="!$event && fechar()"
+  [modal]="true" [closable]="!ocupado()" [closeOnEscape]="!ocupado()" closeAriaLabel="Fechar"
+  [style]="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }">
+  <form (submit)="$event.preventDefault(); salvar()">
+    @if (erroModal()) { <p class="mensagem-erro" role="alert">{{ erroModal() }}</p> }
+    <fieldset class="formulario" [disabled]="ocupado()">
+      @switch (modal()) {
+        @case ('parametro') {
+          <label for="param-tipo">Tributo</label>
+          <p-select inputId="param-tipo" [options]="tipos" [formControl]="parametro.controls.tipo" />
+          <label for="param-id">Identificação do enquadramento ou anexo</label>
+          <input pInputText id="param-id" [formControl]="parametro.controls.identificacao" maxlength="120" required />
+          <label for="param-inicio">Início da vigência</label>
+          <input pInputText id="param-inicio" type="month" [formControl]="parametro.controls.inicio" required />
+          <label for="param-fim">Fim da vigência</label>
+          <input pInputText id="param-fim" type="month" [formControl]="parametro.controls.fim" required />
+          <label for="param-taxa">Alíquota nominal (%)</label>
+          <input pInputText id="param-taxa" inputmode="decimal" [formControl]="parametro.controls.percentual" required />
+          @if (parametro.controls.tipo.value === 'SIMPLES') {
+            <label for="param-inicial">RBT12 inicial</label>
+            <input pInputText id="param-inicial" inputmode="decimal" [formControl]="parametro.controls.faixaInicial" required />
+            <label for="param-deducao">Parcela a deduzir</label>
+            <input pInputText id="param-deducao" inputmode="decimal" [formControl]="parametro.controls.deducao" required />
+          }
+          <label for="param-final">{{ parametro.controls.tipo.value === 'SIMPLES' ? 'RBT12 final' : 'Teto da base de contribuição' }}</label>
+          <input pInputText id="param-final" inputmode="decimal" [formControl]="parametro.controls.faixaFinal" required />
+        }
+        @case ('proLabore') {
+          <label for="pro-referencia">Referência interna</label>
+          <input pInputText id="pro-referencia" [formControl]="proLabore.controls.referencia" maxlength="100" required />
+          <label for="pro-bruto">Pró-labore bruto (R$)</label>
+          <input pInputText id="pro-bruto" inputmode="decimal" [formControl]="proLabore.controls.bruto" required />
+        }
+        @case ('tributo') {
+          <label for="tributo-tipo">Tributo</label>
+          <p-select inputId="tributo-tipo" [options]="tipos" [formControl]="tributo.controls.tipo" />
+          <label for="tributo-referencia">Referência da apuração</label>
+          <input pInputText id="tributo-referencia" [formControl]="tributo.controls.referencia" maxlength="100" required />
+        }
+        @case ('estimativa') {
+          @let tipo = tipoEstimativa();
+          <label for="est-parametro">Parâmetro explicitamente aplicável</label>
+          <p-select inputId="est-parametro" [options]="vigentes()" optionLabel="identificacao" optionValue="id"
+            [formControl]="estimativa.controls.parametroId" />
+          @if (tipo === 'SIMPLES') {
+            <label for="est-referencia">Atividade ou segregação de receita</label>
+            <input pInputText id="est-referencia" [formControl]="estimativa.controls.referencia" maxlength="100" required />
+            <label for="est-base">Receita tributável segregada (R$)</label>
+            <input pInputText id="est-base" inputmode="decimal" [formControl]="estimativa.controls.base" required />
+          }
+          @if (tipo === 'INSS') {
+            <label for="est-prolabore">Pró-labore desta competência</label>
+            <p-select inputId="est-prolabore" [options]="proLabores()" optionLabel="referencia" optionValue="id"
+              [formControl]="estimativa.controls.proLaboreId" />
+          }
+          @if (tipo) {
+            <label for="est-ref-calculo">{{ tipo === 'SIMPLES' ? 'RBT12 (R$)' : 'Base já utilizada em outras fontes (R$)' }}</label>
+            <input pInputText id="est-ref-calculo" inputmode="decimal" [formControl]="estimativa.controls.referenciaCalculo" required />
+          }
+        }
+        @case ('apuracao') {
+          <label for="apuracao-valor">{{ selecionada()?.tipo === 'PRO_LABORE' ? 'Pró-labore líquido (R$)' : 'Valor efetivamente apurado (R$)' }}</label>
+          <input pInputText id="apuracao-valor" inputmode="decimal" [formControl]="apuracao.controls.valor" required />
+          <label for="apuracao-categoria">Categoria de despesa</label>
+          <p-select inputId="apuracao-categoria" [options]="categorias()" optionLabel="nome" optionValue="id"
+            [formControl]="apuracao.controls.categoriaId" />
+          <label for="apuracao-conta">Conta PJ</label>
+          <p-select inputId="apuracao-conta" [options]="contas()" optionLabel="nome" optionValue="id"
+            [formControl]="apuracao.controls.contaId" />
+          <label for="apuracao-vencimento">Vencimento</label>
+          <input pInputText id="apuracao-vencimento" type="date" [formControl]="apuracao.controls.vencimento" />
+        }
+        @case ('pagamento') {
+          <label for="pagamento-valor">Valor efetivamente pago (R$)</label>
+          <input pInputText id="pagamento-valor" inputmode="decimal" [formControl]="pagamento.controls.valor" required />
+          <label for="pagamento-data">Data efetiva</label>
+          <input pInputText id="pagamento-data" type="date" [formControl]="pagamento.controls.data" required />
+        }
+      }
+    </fieldset>
+    <div class="rodape">
+      <p-button label="Voltar" severity="secondary" [disabled]="ocupado()" (onClick)="fechar()" />
+      <p-button type="submit" label="Salvar" [loading]="ocupado()" />
+    </div>
+  </form>
+</p-dialog>

@@ -26,6 +26,9 @@ export const routes: Routes = [
         data: { tipo: path === 'receitas' ? 'RECEITA' : 'DESPESA' },
       };
     }
+    if (path === 'empresa') {
+      return { ...route, loadComponent: () => import('./features/empresa/empresa').then(m => m.Empresa) };
+    }
     if (path === 'contas-a-pagar') {
       return {
         ...route,

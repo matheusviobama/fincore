@@ -26,6 +26,12 @@ export const routes: Routes = [
         data: { tipo: path === 'receitas' ? 'RECEITA' : 'DESPESA' },
       };
     }
+    if (path === 'contas-a-pagar') {
+      return {
+        ...route,
+        loadComponent: () => import('./features/movimentacoes/contas-a-pagar').then(m => m.ContasAPagar),
+      };
+    }
     if (path === 'transferencias') {
       return {
         ...route,

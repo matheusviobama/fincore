@@ -1,0 +1,254 @@
+<header class="panel-heading cabecalho">
+  <h1>Contas a pagar</h1>
+  <div class="acoes">
+    <p-button label="Novo cartão" icon="pi pi-plus" [disabled]="carregando() || ocupado()" (onClick)="abrirCartao()" />
+    <p-button label="Novo financiamento" icon="pi pi-plus" severity="secondary"
+      [disabled]="carregando() || ocupado()" (onClick)="abrirFinanciamento()" />
+  </div>
+</header>
+
+@if (feedback()) { <p class="feedback" role="status">{{ feedback() }}</p> }
+@if (erro()) { <p class="mensagem-erro" role="alert">{{ erro() }}</p> }
+@if (carregando() || ocupado()) {
+  <p class="muted" role="status">{{ ocupado() ? 'Processando operação…' : 'Carregando contas a pagar…' }}</p>
+}
+
+<section class="panel cabecalho" aria-labelledby="titulo-cartoes" [attr.aria-busy]="carregando()">
+  <h2 id="titulo-cartoes">Cartões de crédito</h2>
+  @if (cartoes().length) {
+    <div class="tabela" tabindex="0" role="region" aria-label="Cartões cadastrados">
+      <table>
+        <thead><tr><th scope="col">Identificação</th><th scope="col">Contexto</th>
+          <th scope="col">Status</th><th scope="col">Ações</th></tr></thead>
+        <tbody>
+          @for (cartao of cartoes(); track cartao.id) {
+            <tr><th scope="row">{{ cartao.identificacao }}</th><td>{{ cartao.contexto }}</td>
+              <td><p-tag [value]="cartao.ativo ? 'Ativo' : 'Inativo'" [severity]="cartao.ativo ? 'success' : 'secondary'" /></td>
+              <td><div class="acoes">
+                @if (cartao.ativo) {
+                  <p-button label="Nova fatura" size="small" [text]="true" [disabled]="carregando() || ocupado()"
+                    (onClick)="abrirFatura(cartao)" />
+                }
+                <p-button [label]="cartao.ativo ? 'Inativar' : 'Ativar'" severity="secondary" size="small" [text]="true"
+                  [disabled]="carregando() || ocupado()" (onClick)="alterarStatus(cartao)" />
+              </div></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!carregando() && !erro()) {
+    <p class="vazio">Nenhum cartão cadastrado.</p>
+  }
+</section>
+
+<section class="panel cabecalho" aria-labelledby="titulo-obrigacoes" [attr.aria-busy]="carregando()">
+  <h2 id="titulo-obrigacoes">Faturas e parcelas</h2>
+  <form class="filtros" [formGroup]="filtro" (ngSubmit)="carregar()">
+    <div class="campo">
+      <label for="obrigacao-filtro-contexto">Contexto</label>
+      <p-select inputId="obrigacao-filtro-contexto" [options]="opcoesContexto" optionLabel="rotulo"
+        optionValue="valor" formControlName="contexto" placeholder="Todos" [showClear]="true" />
+    </div>
+    <div class="campo">
+      <label for="obrigacao-filtro-status">Status</label>
+      <p-select inputId="obrigacao-filtro-status" [options]="opcoesStatus" optionLabel="rotulo"
+        optionValue="valor" formControlName="status" placeholder="Todos" [showClear]="true" />
+    </div>
+    <div class="campo">
+      <label for="projecao-inicio">Projeção a partir de</label>
+      <input pInputText id="projecao-inicio" type="date" formControlName="inicio" required />
+    </div>
+    <div class="rodape"><p-button type="submit" label="Filtrar" icon="pi pi-filter" [loading]="carregando()" [disabled]="ocupado()" /></div>
+  </form>
+  @if (obrigacoes().length) {
+    <div class="tabela" tabindex="0" role="region" aria-label="Faturas e parcelas encontradas">
+      <table>
+        <thead><tr><th scope="col">Descrição</th><th scope="col">Contexto</th><th scope="col">Vencimento</th>
+          <th scope="col">Previsto</th><th scope="col">Pagamento</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead>
+        <tbody>
+          @for (obrigacao of obrigacoes(); track obrigacao.id) {
+            @let registro = obrigacao.lancamento;
+            <tr><th scope="row">{{ registro.descricao }}</th><td>{{ registro.contexto }}</td>
+              <td>{{ registro.dataVencimento ? exibirData(registro.dataVencimento) : '—' }}</td>
+              <td class="saldo">{{ formatarBrl(registro.valorPrevisto) }}</td>
+              <td class="saldo">
+                @if (registro.valorLiquidado && registro.dataLiquidacao) {
+                  {{ formatarBrl(registro.valorLiquidado) }}<br /><small>{{ exibirData(registro.dataLiquidacao) }}</small>
+                } @else { — }
+              </td>
+              <td><p-tag [value]="registro.status === 'LIQUIDADO' ? 'Pago' : 'Pendente'"
+                [severity]="registro.status === 'LIQUIDADO' ? 'success' : 'warn'" /></td>
+              <td><div class="acoes">
+                @if (registro.status === 'PENDENTE') {
+                  <p-button label="Pagar" size="small" [text]="true" [disabled]="carregando() || ocupado()"
+                    (onClick)="abrirPagamento(obrigacao)" />
+                }
+                @if (obrigacao.financiamentoId; as id) {
+                  <p-button label="Ver financiamento" severity="secondary" size="small" [text]="true"
+                    (onClick)="verFinanciamento(id)" />
+                }
+              </div></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!carregando() && !erro()) {
+    <p class="vazio">Nenhuma fatura ou parcela corresponde aos filtros.</p>
+  }
+  @if (financiamento(); as contrato) {
+    <div class="panel-heading">
+      <div>
+        <h3>{{ contrato.descricao }}</h3>
+        <p>{{ contrato.contexto }} · {{ contrato.parcelasRestantes }} parcelas pendentes de {{ formatarBrl(contrato.valorParcela) }}.
+          @if (contrato.proximoVencimento) { Próximo vencimento em {{ exibirData(contrato.proximoVencimento) }}. }
+        </p>
+      </div>
+      <p-button label="Fechar detalhes" severity="secondary" [text]="true" (onClick)="financiamento.set(null)" />
+    </div>
+  }
+</section>
+
+<section class="panel" aria-labelledby="titulo-projecao" [attr.aria-busy]="carregando()">
+  <h2 id="titulo-projecao">Projeção de parcelas pendentes</h2>
+  @if (projecoes().length) {
+    <div class="tabela" tabindex="0" role="region" aria-label="Projeção mensal por contexto">
+      <table>
+        <thead><tr><th scope="col">Mês</th><th scope="col">Contexto</th><th scope="col">Total previsto</th></tr></thead>
+        <tbody>
+          @for (projecao of projecoes(); track projecao.mes + projecao.contexto) {
+            <tr><td>{{ exibirData(projecao.mes) }}</td><td>{{ projecao.contexto }}</td>
+              <td class="saldo">{{ formatarBrl(projecao.valor) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!carregando() && !erro()) {
+    <p class="vazio">Nenhuma parcela pendente a partir da data informada.</p>
+  }
+</section>
+
+<ng-template #camposVinculos>
+  <div class="campo">
+    <label for="obrigacao-categoria">Categoria de despesa</label>
+    <p-select inputId="obrigacao-categoria" [options]="categorias()" optionLabel="nome" optionValue="id"
+      [formControl]="vinculos.controls.categoriaId" [required]="true" placeholder="Selecione a categoria" />
+  </div>
+  <div class="campo">
+    <label for="obrigacao-conta">Conta financeira</label>
+    <p-select inputId="obrigacao-conta" [options]="contasCompativeis()" optionLabel="nome" optionValue="id"
+      [formControl]="vinculos.controls.contaId" [required]="true" placeholder="Selecione a conta" />
+  </div>
+</ng-template>
+
+<ng-template #acoesModal let-acao>
+  <div class="rodape">
+    <p-button label="Voltar" severity="secondary" [text]="true" [disabled]="ocupado()" (onClick)="fechar()" />
+    <p-button type="submit" [label]="acao" [loading]="ocupado()" />
+  </div>
+</ng-template>
+
+<p-dialog [header]="modal() ? titulos[modal()!] : ''" [visible]="!!modal()" (visibleChange)="!$event && fechar()"
+  [modal]="true" [closable]="!ocupado()" [closeOnEscape]="!ocupado()" closeAriaLabel="Fechar"
+  [style]="{ width: '35rem', maxWidth: 'calc(100vw - 2rem)' }">
+  @if (erroModal()) { <p role="alert" class="mensagem-erro">{{ erroModal() }}</p> }
+  @switch (modal()) {
+    @case ('cartao') {
+      <form [formGroup]="cartaoForm" (ngSubmit)="salvarCartao()">
+        <fieldset class="formulario" [disabled]="ocupado()">
+          <div class="campo">
+            <label for="novo-cartao-identificacao">Identificação</label>
+            <input pInputText id="novo-cartao-identificacao" formControlName="identificacao" maxlength="100" required />
+          </div>
+          <div class="campo">
+            <label for="novo-cartao-contexto">Contexto</label>
+            <p-select inputId="novo-cartao-contexto" [options]="opcoesContexto" optionLabel="rotulo" optionValue="valor"
+              formControlName="contexto" [required]="true" placeholder="Selecione o contexto" />
+          </div>
+        </fieldset>
+        <ng-container *ngTemplateOutlet="acoesModal; context: { $implicit: 'Cadastrar cartão' }" />
+      </form>
+    }
+    @case ('fatura') {
+      <p>{{ cartaoSelecionado()?.identificacao }} ({{ cartaoSelecionado()?.contexto }})</p>
+      <form [formGroup]="faturaForm" (ngSubmit)="salvarFatura()">
+        <fieldset class="formulario" [disabled]="ocupado()">
+          <div class="campos-saldo">
+            <div class="campo">
+              <label for="fatura-referencia">Mês de referência</label>
+              <input pInputText id="fatura-referencia" type="month" formControlName="referencia" required />
+            </div>
+            <div class="campo">
+              <label for="fatura-vencimento">Vencimento</label>
+              <input pInputText id="fatura-vencimento" type="date" formControlName="vencimento" required />
+            </div>
+          </div>
+          <div class="campo">
+            <label for="fatura-valor">Valor total (R$)</label>
+            <input pInputText id="fatura-valor" inputmode="decimal" formControlName="valor" required />
+          </div>
+          <ng-container *ngTemplateOutlet="camposVinculos" />
+        </fieldset>
+        <ng-container *ngTemplateOutlet="acoesModal; context: { $implicit: 'Registrar fatura' }" />
+      </form>
+    }
+    @case ('financiamento') {
+      <form [formGroup]="financiamentoForm" (ngSubmit)="salvarFinanciamento()">
+        <fieldset class="formulario" [disabled]="ocupado()">
+          <div class="campo">
+            <label for="financiamento-descricao">Descrição</label>
+            <input pInputText id="financiamento-descricao" formControlName="descricao" maxlength="160" required />
+          </div>
+          <div class="campo">
+            <label for="financiamento-contexto">Contexto</label>
+            <p-select inputId="financiamento-contexto" [options]="opcoesContexto" optionLabel="rotulo" optionValue="valor"
+              formControlName="contexto" [required]="true" placeholder="Selecione o contexto"
+              (onChange)="vinculos.controls.contaId.setValue(null)" />
+          </div>
+          <ng-container *ngTemplateOutlet="camposVinculos" />
+          <div class="campos-saldo">
+            <div class="campo">
+              <label for="financiamento-valor">Valor da parcela (R$)</label>
+              <input pInputText id="financiamento-valor" inputmode="decimal" formControlName="valorParcela" required />
+            </div>
+            <div class="campo">
+              <label for="financiamento-quantidade">Parcelas restantes</label>
+              <input pInputText id="financiamento-quantidade" type="number" min="1" max="1200" step="1"
+                formControlName="quantidadeParcelas" required />
+            </div>
+          </div>
+          <div class="campos-saldo">
+            <div class="campo">
+              <label for="financiamento-proximo">Próximo vencimento</label>
+              <input pInputText id="financiamento-proximo" type="date" formControlName="proximoVencimento" required />
+            </div>
+            @for (controle of financiamentoForm.controls.demaisVencimentos.controls; track controle; let i = $index) {
+              <div class="campo">
+                <label [for]="'parcela-vencimento-' + i">Vencimento da parcela {{ i + 2 }}</label>
+                <input pInputText [id]="'parcela-vencimento-' + i" type="date" [formControl]="controle" required />
+              </div>
+            }
+          </div>
+        </fieldset>
+        <ng-container *ngTemplateOutlet="acoesModal; context: { $implicit: 'Gerar parcelas' }" />
+      </form>
+    }
+    @case ('pagamento') {
+      <p>{{ pagarSelecionado()?.lancamento?.descricao }}. Confirme os dados da quitação integral.</p>
+      <form [formGroup]="pagamentoForm" (ngSubmit)="pagar()">
+        <fieldset class="formulario" [disabled]="ocupado()">
+          <div class="campo">
+            <label for="obrigacao-pagamento-valor">Valor efetivo (R$)</label>
+            <input pInputText id="obrigacao-pagamento-valor" inputmode="decimal" formControlName="valor" required />
+          </div>
+          <div class="campo">
+            <label for="obrigacao-pagamento-data">Data efetiva</label>
+            <input pInputText id="obrigacao-pagamento-data" type="date" formControlName="dataLiquidacao" required />
+          </div>
+        </fieldset>
+        <ng-container *ngTemplateOutlet="acoesModal; context: { $implicit: 'Registrar pagamento' }" />
+      </form>
+    }
+  }
+</p-dialog>

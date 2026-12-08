@@ -13,7 +13,7 @@ import java.time.LocalDate;
 public record RegistroLancamento(Long id, TipoLancamento tipo, StatusLancamento status, ContextoFinanceiro contexto,
                                  String descricao, Long categoriaId, String categoria, Long contaId, String conta,
                                  BigDecimal valorPrevisto, LocalDate dataCompetencia, LocalDate dataVencimento,
-                                 BigDecimal valorLiquidado, LocalDate dataLiquidacao) {
+                                 BigDecimal valorLiquidado, LocalDate dataLiquidacao, boolean obrigacaoGerenciada) {
 
     public RegistroLancamento(LancamentoFinanceiro lancamento, LiquidacaoFinanceira liquidacao) {
         this(lancamento, liquidacao, lancamento.getConta() != null ? lancamento.getConta()
@@ -26,6 +26,6 @@ public record RegistroLancamento(Long id, TipoLancamento tipo, StatusLancamento 
                 conta == null ? null : conta.getId(), conta == null ? null : conta.getNome(),
                 l.getValorPrevisto(), l.getDataCompetencia(), l.getDataVencimento(),
                 liquidacao == null ? null : liquidacao.getValor(),
-                liquidacao == null ? null : liquidacao.getDataLiquidacao());
+                liquidacao == null ? null : liquidacao.getDataLiquidacao(), l.isObrigacaoGerenciada());
     }
 }

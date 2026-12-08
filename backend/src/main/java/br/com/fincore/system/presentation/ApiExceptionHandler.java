@@ -3,6 +3,7 @@ package br.com.fincore.system.presentation;
 
 import br.com.fincore.cadastros.application.CadastroDuplicadoException;
 import br.com.fincore.cadastros.application.CadastroNaoEncontradoException;
+import br.com.fincore.movimentacoes.application.LancamentoNaoPendenteException;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -52,6 +53,14 @@ class ApiExceptionHandler {
                 "CADASTRO_DUPLICADO"
         );
     }
+
+    @ExceptionHandler(LancamentoNaoPendenteException.class)
+    ProblemDetail handleLancamentoNaoPendente(
+            LancamentoNaoPendenteException exception) {
+        return criarProblema(HttpStatus.CONFLICT, "Lançamento encerrado",
+                exception.getMessage(), "LANCAMENTO_NAO_PENDENTE");
+    }
+
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail handleValidacao(

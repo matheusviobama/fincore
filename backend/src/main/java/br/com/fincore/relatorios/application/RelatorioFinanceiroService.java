@@ -62,7 +62,7 @@ public class RelatorioFinanceiroService {
                             List<Saldo> saldos, List<Categoria> categorias, List<Mensal> evolucao,
                             Pendencias pendencias, List<Projecao> projecoes, IndicadoresPj empresa) {}
 
-    public Relatorio consultar(YearMonth mes, ContextoFinanceiro contexto, LocalDate referencia, int diasProximos) {
+    public Relatorio consultar(YearMonth mes, ContextoFinanceiro contexto, LocalDate referencia, int diasProximos, boolean somenteContasAtivas) {
         if (mes.getYear() < 1 || mes.getYear() > 9998 || diasProximos < 1 || diasProximos > 365) {
             throw new IllegalArgumentException("Período ou janela de vencimento inválida.");
         }
@@ -133,7 +133,10 @@ public class RelatorioFinanceiroService {
         var empresaNoPeriodo = contexto == ContextoFinanceiro.PF ? null : new IndicadoresPj(faturamento,
                 pj.recebido, pj.pago, empresa.tributosPagos(mes.atDay(1), fimMes), pj.recebido.subtract(pj.pago));
         return new Relatorio(mes, contexto, referencia, diasProximos, mensal, fluxoTransferencias,
-                mensal.resultado().add(fluxoTransferencias), saldos.values().stream().map(s -> s.saldo(fimMes)).toList(),
+                mensal.resultado().add(fluxoTransferencias), saldos.values().stream()
+                .filter(s -> !somenteContasAtivas || s.conta.isAtivo())
+                .map(s -> s.saldo(fimMes))
+                .toList(),
                 categorias.values().stream().map(TotaisCategoria::registro)
                         .sorted(Comparator.comparing(Categoria::pago).reversed().thenComparing(Categoria::nome)).toList(),
                 meses.entrySet().stream().map(e -> e.getValue().mensal(e.getKey())).toList(),

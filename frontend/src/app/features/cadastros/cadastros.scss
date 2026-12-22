@@ -26,10 +26,31 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: .85rem;
+  align-items: start;
 }
-.campo { display: grid; gap: .35rem; min-width: 0; }
-.campo label { font-weight: 600; font-size: .875rem; }
-.campo input, .campo p-select { width: 100%; }
+
+.campo {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  min-width: 0;
+}
+
+.campo label {
+  font-weight: 600;
+  font-size: .875rem;
+}
+
+.campo input,
+.campo p-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+}
+
+
 .feedback { color: var(--accent); }
 .mensagem-erro { color: var(--p-red-700, #a71d32); }
 :host-context(.dark-theme) .mensagem-erro { color: var(--p-red-300, #fda4af); }

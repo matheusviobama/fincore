@@ -169,6 +169,9 @@ export class Relatorios {
     const { mes, contexto, referencia, diasProximos } = this.filtro.getRawValue();
     let params = new HttpParams().set('mes', mes).set('referencia', referencia).set('diasProximos', diasProximos);
     if (contexto !== 'Consolidado') params = params.set('contexto', contexto);
+    if (this.dashboard) {
+      params = params.set('somenteContasAtivas', 'true');
+    }
     this.solicitar.next(params);
   }
 }

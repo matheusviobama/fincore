@@ -5,3 +5,11 @@
 .csv { white-space: nowrap; }
 details { margin-top: .75rem; }
 summary { cursor: pointer; font-weight: 600; }
+.filtros .campo label {
+  min-height: 2.5rem;
+}
+
+.filtros .rodape {
+  align-self: end;
+  margin-top: 0;
+}

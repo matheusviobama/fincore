@@ -24,23 +24,38 @@ public class RelatorioController {
     }
 
     @GetMapping
-    public RelatorioResponse consultar(@RequestParam YearMonth mes,
-                                       @RequestParam(required = false) ContextoFinanceiro contexto,
-                                       @RequestParam(required = false) LocalDate referencia,
-                                       @RequestParam(defaultValue = "30") int diasProximos) {
-        return RelatorioResponse.de(service.consultar(mes, contexto,
-                referencia == null ? LocalDate.now() : referencia, diasProximos));
+    public RelatorioResponse consultar(
+            @RequestParam YearMonth mes,
+            @RequestParam(required = false) ContextoFinanceiro contexto,
+            @RequestParam(required = false) LocalDate referencia,
+            @RequestParam(defaultValue = "30") int diasProximos,
+            @RequestParam(defaultValue = "false") boolean somenteContasAtivas) {
+
+        return RelatorioResponse.de(service.consultar(
+                mes,
+                contexto,
+                referencia == null ? LocalDate.now() : referencia,
+                diasProximos,
+                somenteContasAtivas));
     }
 
     @GetMapping(value = "/csv", produces = "text/csv")
-    public ResponseEntity<String> csv(@RequestParam YearMonth mes,
-                                      @RequestParam(required = false) ContextoFinanceiro contexto,
-                                      @RequestParam(required = false) LocalDate referencia,
-                                      @RequestParam(defaultValue = "30") int diasProximos) {
-        var relatorio = consultar(mes, contexto, referencia, diasProximos);
-        return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename("fincore-" + mes + ".csv").build().toString())
+    public ResponseEntity<String> csv(
+            @RequestParam YearMonth mes,
+            @RequestParam(required = false) ContextoFinanceiro contexto,
+            @RequestParam(required = false) LocalDate referencia,
+            @RequestParam(defaultValue = "30") int diasProximos,
+            @RequestParam(defaultValue = "false") boolean somenteContasAtivas) {
+
+        var relatorio = consultar(mes, contexto, referencia,
+                diasProximos, somenteContasAtivas);
+
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("fincore-" + mes + ".csv")
+                                .build().toString())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(RelatorioCsv.exportar(relatorio));
     }

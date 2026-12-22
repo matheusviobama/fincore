@@ -1,0 +1,154 @@
+<header class="panel-heading cabecalho">
+  <h1>{{ dashboard ? 'Dashboard' : 'Relatórios financeiros' }}</h1>
+  @if (csv()) { <a class="p-button p-button-outlined csv" [href]="csv()" download>Exportar CSV</a> }
+</header>
+
+<section class="panel relatorio-secao" aria-label="Filtros do relatório">
+  <form class="filtros" [formGroup]="filtro" (ngSubmit)="consultar()">
+    <div class="campo">
+      <label for="relatorio-mes">Mês e ano</label>
+      <input pInputText id="relatorio-mes" type="month" formControlName="mes" required />
+    </div>
+    <div class="campo">
+      <label for="relatorio-contexto">Contexto</label>
+      <p-select inputId="relatorio-contexto" [options]="contextos" formControlName="contexto" />
+    </div>
+    <div class="campo">
+      <label for="relatorio-referencia">Data de referência dos vencimentos</label>
+      <input pInputText id="relatorio-referencia" type="date" formControlName="referencia" required />
+    </div>
+    <div class="campo">
+      <label for="relatorio-dias">Janela de próximos vencimentos (dias)</label>
+      <input pInputText id="relatorio-dias" type="number" min="1" max="365" formControlName="diasProximos" required />
+    </div>
+    <div class="rodape"><p-button type="submit" label="Consultar" icon="pi pi-filter" [loading]="carregando()" /></div>
+  </form>
+  @if (erro()) { <p class="mensagem-erro" role="alert">{{ erro() }}</p> }
+  @if (carregando()) { <p class="muted" role="status">Carregando relatório…</p> }
+</section>
+
+@if (relatorio(); as r) {
+  <dl class="indicadores resumo-relatorio" aria-label="Resultado e fluxo de caixa">
+    @for (indicador of totais(); track indicador.rotulo) {
+      <div class="indicador"><div><dt>{{ indicador.rotulo }}</dt><dd>{{ moeda(indicador.valor) }}</dd></div></div>
+    }
+  </dl>
+  <p class="muted">O fluxo de caixa inclui {{ moeda(r.transferenciasLiquidas) }} em transferências líquidas entre PF e PJ no contexto selecionado.</p>
+
+  <section class="panel relatorio-secao" aria-labelledby="relatorio-evolucao">
+    <h2 id="relatorio-evolucao">Evolução mensal e comparativo</h2>
+    @if (rotulosEvolucao().length) {
+      <app-grafico-financeiro tipo="line" [rotulos]="rotulosEvolucao()" [series]="seriesEvolucao()" />
+    }
+    <details [open]="!dashboard">
+      <summary>Valores por mês</summary>
+      <div class="tabela" tabindex="0" role="region" aria-label="Evolução mensal">
+        <table><thead><tr><th scope="col">Mês</th><th scope="col">Receitas previstas</th><th scope="col">Recebidas</th>
+          <th scope="col">Despesas previstas</th><th scope="col">Pagas</th><th scope="col">Resultado realizado</th></tr></thead>
+          <tbody>
+            @for (m of r.evolucao; track m.mes) {
+              <tr><th scope="row">{{ exibirData(m.mes) }}</th><td>{{ moeda(m.receitasPrevistas) }}</td>
+                <td>{{ moeda(m.receitasRecebidas) }}</td><td>{{ moeda(m.despesasPrevistas) }}</td>
+                <td>{{ moeda(m.despesasPagas) }}</td><td>{{ moeda(m.resultado) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel relatorio-secao" aria-labelledby="relatorio-saldos">
+    <h2 id="relatorio-saldos">Saldo calculado por conta no fim do mês</h2>
+    @if (r.saldos.length) {
+      <div class="tabela" tabindex="0" role="region" aria-label="Saldos por conta">
+        <table><thead><tr><th scope="col">Conta</th><th scope="col">Contexto</th><th scope="col">Data de abertura</th>
+          <th scope="col">Saldo inicial</th><th scope="col">Com movimentos do dia inicial</th>
+          <th scope="col">Só com movimentos posteriores</th></tr></thead>
+          <tbody>
+            @for (s of r.saldos; track s.id) {
+              <tr><th scope="row">{{ s.nome }}</th><td>{{ s.contexto }}</td><td>{{ exibirData(s.dataInicial) }}</td>
+                <td>{{ moeda(s.inicial) }}</td><td>{{ moeda(s.incluindoDiaInicial) }}</td><td>{{ moeda(s.aposDiaInicial) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p class="vazio">Nenhuma conta no contexto selecionado.</p> }
+  </section>
+
+  <section class="panel relatorio-secao" aria-labelledby="relatorio-pendencias">
+    <h2 id="relatorio-pendencias">Contas a receber e a pagar</h2>
+    <dl class="indicadores">
+      <div class="indicador"><div><dt>A receber</dt><dd>{{ moeda(r.pendencias.aReceber) }}</dd></div></div>
+      <div class="indicador"><div><dt>A pagar</dt><dd>{{ moeda(r.pendencias.aPagar) }}</dd></div></div>
+      <div class="indicador"><div><dt>Vencidas em {{ exibirData(r.referencia) }}</dt><dd>{{ r.pendencias.vencidas }}</dd></div></div>
+      <div class="indicador"><div><dt>Nos próximos {{ r.diasProximos }} dias</dt><dd>{{ r.pendencias.proximas }}</dd></div></div>
+    </dl>
+    @if (r.pendencias.registros.length) {
+      <details [open]="!dashboard">
+        <summary>Ver lançamentos pendentes</summary>
+        <div class="tabela" tabindex="0" role="region" aria-label="Pendências">
+          <table><thead><tr><th scope="col">Descrição</th><th scope="col">Contexto</th><th scope="col">Tipo</th>
+            <th scope="col">Vencimento</th><th scope="col">Valor</th><th scope="col">Situação</th></tr></thead>
+            <tbody>
+              @for (p of r.pendencias.registros; track p.lancamento.id) {
+                @let l = p.lancamento;
+                <tr><th scope="row">{{ l.descricao }}</th><td>{{ l.contexto }}</td><td>{{ l.tipo === 'RECEITA' ? 'Receita' : 'Despesa' }}</td>
+                  <td>{{ l.dataVencimento ? exibirData(l.dataVencimento) : '—' }}</td><td>{{ moeda(l.valorPrevisto) }}</td>
+                  <td><p-tag [value]="situacoes[p.situacao].rotulo" [severity]="situacoes[p.situacao].cor" /></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    } @else { <p class="vazio">Nenhum lançamento pendente.</p> }
+  </section>
+
+  <section class="panel relatorio-secao" aria-labelledby="relatorio-categorias">
+    <h2 id="relatorio-categorias">Despesas por categoria</h2>
+    @if (r.categorias.length) {
+      <app-grafico-financeiro [rotulos]="rotulosCategorias()" [series]="seriesCategorias()" />
+      <details [open]="!dashboard">
+        <summary>Valores por categoria</summary>
+        <div class="tabela" tabindex="0" role="region" aria-label="Despesas por categoria">
+          <table><thead><tr><th scope="col">Categoria</th><th scope="col">Previsto</th><th scope="col">Pago</th></tr></thead>
+            <tbody>
+              @for (c of r.categorias; track c.id) {
+                <tr><th scope="row">{{ c.nome }}</th><td>{{ moeda(c.previsto) }}</td><td>{{ moeda(c.pago) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    } @else { <p class="vazio">Nenhuma despesa no mês selecionado.</p> }
+  </section>
+
+  <section class="panel relatorio-secao" aria-labelledby="relatorio-projecao">
+    <h2 id="relatorio-projecao">Projeção dos 12 meses seguintes</h2>
+    <div class="tabela" tabindex="0" role="region" aria-label="Projeção financeira">
+      <table><thead><tr><th scope="col">Mês</th><th scope="col">A receber</th><th scope="col">A pagar</th>
+        <th scope="col">Faturas incluídas</th><th scope="col">Parcelas incluídas</th><th scope="col">Fluxo projetado</th></tr></thead>
+        <tbody>
+          @for (p of r.projecoes; track p.mes) {
+            <tr><th scope="row">{{ exibirData(p.mes) }}</th><td>{{ moeda(p.aReceber) }}</td><td>{{ moeda(p.aPagar) }}</td>
+              <td>{{ moeda(p.faturas) }}</td><td>{{ moeda(p.parcelas) }}</td><td>{{ moeda(p.fluxoProjetado) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (r.empresa; as e) {
+    <section class="panel relatorio-secao" aria-labelledby="relatorio-empresa">
+      <div class="panel-heading"><h2 id="relatorio-empresa">Indicadores empresariais</h2><a routerLink="/empresa">Abrir Empresa (PJ)</a></div>
+      <dl class="indicadores">
+        <div class="indicador"><div><dt>Faturamento por competência</dt><dd>{{ moeda(e.faturamento) }}</dd></div></div>
+        <div class="indicador"><div><dt>Recebido</dt><dd>{{ moeda(e.recebido) }}</dd></div></div>
+        <div class="indicador"><div><dt>Despesas pagas</dt><dd>{{ moeda(e.despesasPagas) }}</dd></div></div>
+        <div class="indicador"><div><dt>Tributos incluídos nas despesas</dt><dd>{{ moeda(e.tributosPagos) }}</dd></div></div>
+        <div class="indicador"><div><dt>Resultado líquido de caixa</dt><dd>{{ moeda(e.resultadoCaixa) }}</dd></div></div>
+      </dl>
+    </section>
+  }
+}
+
+@if (dashboard) { <app-status-sistema /> }

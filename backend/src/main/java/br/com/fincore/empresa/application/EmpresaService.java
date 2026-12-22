@@ -161,6 +161,10 @@ public class EmpresaService {
                 registros, entreContextos);
     }
 
+    public BigDecimal tributosPagos(LocalDate inicio, LocalDate fim) {
+        return repository.tributosPagos(inicio, fim);
+    }
+
     private Registro criar(ObrigacaoPj obrigacao) {
         return new Registro(repository.adicionar(obrigacao), null);
     }

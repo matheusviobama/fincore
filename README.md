@@ -4,7 +4,7 @@ Aplicação financeira local para Windows, planejada para substituir uma planilh
 
 ## Estado do projeto
 
-A FIN-001 estabelece a execução local e o painel de disponibilidade do backend e do H2. A FIN-002 implementa o domínio e a persistência financeira. A FIN-003 disponibiliza contas financeiras e categorias no menu, com cadastro, edição, filtros, ativação e inativação. A FIN-004 disponibiliza receitas, despesas e liquidação integral. Os relatórios seguem no roadmap.
+A FIN-001 estabelece a execução local e o painel de disponibilidade do backend e do H2. A FIN-002 implementa o domínio e a persistência financeira. A FIN-003 disponibiliza contas financeiras e categorias no menu, com cadastro, edição, filtros, ativação e inativação. A FIN-004 disponibiliza receitas, despesas e liquidação integral. A FIN-005 registra transferências entre contas. A FIN-006 integra cartões e financiamentos a Contas a pagar. A FIN-007 inclui gestão PJ e estimativas tributárias, e a FIN-008 disponibiliza dashboard, relatórios e exportação CSV.
 
 ## Ferramentas e dependências
 
@@ -75,6 +75,10 @@ Encerre o JAR em execução antes de refazer o build integrado, pois o Windows p
 - [FIN-002 — Modelagem financeira](docs/FIN-002-MODELAGEM-FINANCEIRA.md)
 - [FIN-003 — Cadastros financeiros](docs/FIN-003-CADASTROS-FINANCEIROS.md)
 - [FIN-004 — Receitas e despesas](docs/FIN-004-LANCAMENTOS-FINANCEIROS.md)
+- [FIN-005 — Transferências financeiras](docs/FIN-005-TRANSFERENCIAS-FINANCEIRAS.md)
+- [FIN-006 — Cartões e financiamentos](docs/FIN-006-CARTOES-E-FINANCIAMENTOS.md)
+- [FIN-007 — Gestão PJ e impostos](docs/FIN-007-GESTAO-PJ-IMPOSTOS.md)
+- [FIN-008 — Dashboard e relatórios](docs/FIN-008-DASHBOARD-RELATORIOS.md)
 - [Arquitetura e compatibilidade da stack](docs/ARCHITECTURE.md)
 - [Requisitos e decisões pendentes](docs/REQUIREMENTS.md)
 - [Roadmap e critérios de entrega](docs/ROADMAP.md)

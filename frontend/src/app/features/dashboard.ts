@@ -5,9 +5,10 @@ import { ButtonModule } from 'primeng/button';
 import { SystemStatus, SystemStatusApi } from '../core/system-status';
 
 @Component({
+  selector: 'app-status-sistema',
   imports: [ButtonModule, DatePipe],
   template: `
-    <h1>Dashboard</h1>
+
     <section class="panel" aria-labelledby="system-title">
       <div class="panel-heading">
         <h2 id="system-title">Status do sistema</h2>
